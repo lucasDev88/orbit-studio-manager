@@ -1,0 +1,252 @@
+import { Client, Collection, GatewayIntentBits } from "discord.js";
+import { Container } from "./container/Container";
+
+import { Config } from "../database/config/Config";
+import { LogCategory, Logger } from "../database/utils/Logger";
+
+import { EventLoader } from "./loaders/EventLoader";
+import { CommandLoader } from "./loaders/CommandLoader";
+
+import { BaseCommand } from "./structures/BaseCommand";
+
+import { CommandRegistrar } from "../discord/services/CommandRegistrar";
+import { BaseButton } from "./structures/BaseButton";
+import { ButtonLoader } from "./loaders/ButtonLoader";
+
+import { SelectMenuLoader } from "./loaders/SelectMenuLoader";
+import { BaseSelectMenu } from "./structures/BaseSelectMenu";
+
+import { connectDatabase } from "../database/connection";
+import { InteractionLoader } from "./loaders/InteractionLoader";
+
+import { ComponentFactory } from "./ui/ComponentFactory";
+import { StateManager } from "./ui/StateManager";
+import { ViewManager } from "./ui/ViewManager";
+import { Router } from "./ui/Router";
+import { HomeView } from "../discord/ui/views/HomeView";
+
+import { CategoriesListView } from "../discord/ui/views/catalog/CategoriesListView";
+import { CategoryFormView } from "../discord/ui/views/catalog/CategoryFormView";
+import { ProductsListView } from "../discord/ui/views/catalog/ProductsListView";
+import { ProductFormView } from "../discord/ui/views/catalog/ProductFormView";
+import { QuestionsEditorView } from "../discord/ui/views/catalog/QuestionsEditorView";
+
+import { PanelRepository } from "../domain/repositories/PanelRepository";
+import { PanelService } from "../domain/services/PanelService";
+import { PanelsListView } from "../discord/ui/views/panels/PanelsListView";
+import { PanelFormView } from "../discord/ui/views/panels/PanelFormView";
+import { PanelEmbedEditorView } from "../discord/ui/views/panels/PanelEmbedEditorView";
+
+import { CategoryRepository } from "../domain/repositories/CategoryRepository";
+import { ServiceRepository } from "../domain/repositories/ServiceRepository";
+import { CategoryService } from "../domain/services/CategoryService";
+import { ServiceService } from "../domain/services/ServiceService";
+import { CartRepository } from "../domain/repositories/CartRepository";
+import { CartService } from "../domain/services/CartService";
+import { OrderRepository } from "../domain/repositories/OrderRepository";
+import { OrderService } from "../domain/services/OrderService";
+import { CustomerRepository } from "../domain/repositories/CustomerRepository";
+import { CustomerService } from "../domain/services/CustomerService";
+import { TicketService } from "../domain/services/ticket/TicketService";
+import { TicketRepository } from "../domain/repositories/TicketRepository"
+import { TicketChannelService } from "../domain/services/ticket/TicketChannelService";
+
+import { OrdersListView } from "../discord/ui/views/orders/OrdersListView";
+import { OrderDetailView } from "../discord/ui/views/orders/OrderDetailView";
+
+import { ConfigRepository } from "../domain/repositories/ConfigRepository";
+import { ConfigService } from "../domain/services/ConfigService";
+import { PaymentRepository } from "../domain/repositories/PaymentRepository";
+import { PaymentService } from "../domain/services/PaymentService";
+import { PixConfigView } from "../discord/ui/views/config/PixConfigView";
+
+import { OrbitInteraction } from "./structures/OrbitInteraction";
+
+const factory = new ComponentFactory();
+const stateManager = new StateManager();
+const viewManager = new ViewManager(factory);
+const categoryRepository = new CategoryRepository();
+const serviceRepository = new ServiceRepository();
+const panelRepository = new PanelRepository();
+const panelService = new PanelService(panelRepository, serviceRepository, categoryRepository);
+const categoryService = new CategoryService(categoryRepository);
+const serviceService = new ServiceService(serviceRepository, categoryRepository);
+const cartRepository = new CartRepository();
+const cartService = new CartService(cartRepository, serviceRepository);
+const customerRepository = new CustomerRepository();
+const ticketRepository = new TicketRepository();
+const customerService = new CustomerService();
+const orderRepository = new OrderRepository();
+const orderService = new OrderService(orderRepository, cartService, customerService);
+
+const router = new Router(viewManager, stateManager);
+const configRepository = new ConfigRepository();
+const configService = new ConfigService(configRepository);
+const paymentRepository = new PaymentRepository();
+const paymentService = new PaymentService(paymentRepository, orderService, configService);
+
+export class OrbitClient extends Client {
+  public readonly commands = new Collection<string, BaseCommand>();
+
+  public constructor() {
+    super({
+      intents: [GatewayIntentBits.Guilds],
+    });
+  }
+
+  public readonly buttons = new Collection<string, BaseButton>();
+
+  public readonly selectMenus = new Collection<string, BaseSelectMenu>();
+
+  public readonly interactions = new Collection<string, OrbitInteraction>();
+
+  public async start(): Promise<void> {
+    try {
+      viewManager.register(new HomeView(factory, router));
+      viewManager.register(new CategoriesListView(factory, router, categoryService));
+      viewManager.register(new CategoryFormView(factory, router, categoryService));
+      viewManager.register(new ProductsListView(factory, router, serviceService, categoryService));
+      viewManager.register(new ProductFormView(factory, router, serviceService, categoryService, stateManager));
+      viewManager.register(new QuestionsEditorView(factory, router, serviceService));
+      viewManager.register(new PanelsListView(factory, router, panelService));
+      viewManager.register(new PanelFormView(factory, router, panelService, serviceService, categoryService, stateManager, this));
+      viewManager.register(new PanelEmbedEditorView(factory, router, panelService, stateManager));
+      viewManager.register(new PixConfigView(factory, router, configService, stateManager));
+      viewManager.register(new OrdersListView(factory, router, orderService));
+      viewManager.register(new OrderDetailView(factory, router, orderService));
+
+      Container.register(ConfigService, configService);
+      Container.register(PaymentService, paymentService);
+      Container.register(ComponentFactory, factory);
+      Container.register(StateManager, stateManager);
+      Container.register(ViewManager, viewManager);
+      Container.register(Router, router);
+      Container.register(CategoryService, categoryService);
+      Container.register(ServiceService, serviceService);
+      Container.register(PanelService, panelService);
+      Container.register(CartService, cartService);
+      Container.register(OrderService, orderService);
+      Container.register(CustomerService, customerService);
+      Container.register(TicketRepository, ticketRepository);
+      Container.register(TicketService, new TicketService());
+      Container.register(TicketChannelService, new TicketChannelService());
+      Container.register(OrderRepository, orderRepository);
+      
+      Logger.info(
+        "Conectando ao banco de dados...",
+        LogCategory.SYSTEM,
+        "Application",
+      );
+
+      await connectDatabase();
+
+      Logger.success(
+        "Conexão com o banco de dados estabelecida.",
+        LogCategory.SYSTEM,
+        "Application",
+      );
+
+      Logger.info(
+        "Inicializando Orbit Studio Manager...",
+        LogCategory.SYSTEM,
+        "Application",
+      );
+
+      Logger.info("Registrando eventos...", LogCategory.SYSTEM, "Application");
+
+      const eventLoader = new EventLoader();
+
+      await eventLoader.load(this);
+
+      Logger.success("Eventos registrados.", LogCategory.SYSTEM, "Application");
+
+      Logger.info("Carregando comandos...", LogCategory.SYSTEM, "Application");
+
+      const commandLoader = new CommandLoader();
+
+      await commandLoader.load(this);
+
+      Logger.success("Comandos carregados.", LogCategory.SYSTEM, "Application");
+
+      Logger.info(
+        "Carregando interações...",
+        LogCategory.SYSTEM,
+        "Application",
+      );
+
+      const interactionLoader = new InteractionLoader();
+
+      await interactionLoader.load(this);
+
+      Logger.success(
+        "Interações carregadas.",
+        LogCategory.SYSTEM,
+        "Application",
+      );
+
+      Logger.info("Carregando botões...", LogCategory.SYSTEM, "Application");
+
+      const buttonLoader = new ButtonLoader();
+
+      await buttonLoader.load(this);
+
+      Logger.success("Botões carregados.", LogCategory.SYSTEM, "Application");
+
+      Logger.info(
+        "Carregando select menus...",
+        LogCategory.SYSTEM,
+        "Application",
+      );
+
+      const selectMenuLoader = new SelectMenuLoader();
+
+      await selectMenuLoader.load(this);
+
+      Logger.success(
+        "Select menus carregados.",
+        LogCategory.SYSTEM,
+        "Application",
+      );
+
+      Logger.info(
+        "Registrando comandos no Discord...",
+        LogCategory.SYSTEM,
+        "Application",
+      );
+
+      const commandRegistrar = new CommandRegistrar();
+
+      await commandRegistrar.register(this);
+
+      Logger.success(
+        "Comandos registrados no Discord.",
+        LogCategory.SYSTEM,
+        "Application",
+      );
+
+      Logger.info(
+        "Conectando ao Discord...",
+        LogCategory.SYSTEM,
+        "Application",
+      );
+
+      await this.login(Config.DISCORD_TOKEN);
+
+      Logger.success(
+        "Login realizado com sucesso.",
+        LogCategory.SYSTEM,
+        "Discord",
+      );
+    } catch (error) {
+      Logger.error(
+        "Falha ao inicializar a aplicação.",
+        LogCategory.SYSTEM,
+        "Application",
+      );
+
+      console.error(error);
+
+      process.exit(1);
+    }
+  }
+}

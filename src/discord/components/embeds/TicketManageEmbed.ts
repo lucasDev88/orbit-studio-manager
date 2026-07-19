@@ -1,0 +1,44 @@
+import { EmbedBuilder } from "discord.js";
+import { ITicket, TicketStatus } from "../../../domain/models/Ticket";
+import { IOrder, OrderStatus } from "../../../domain/models/Order";
+
+export class TicketManageEmbed {
+  public build(ticket: ITicket, order: IOrder): EmbedBuilder {
+    const statusMap: Record<OrderStatus, string> = {
+      [OrderStatus.WAITING_QUOTE]: "⏳ Aguardando orçamento",
+      [OrderStatus.WAITING_PAYMENT]: "💳 Aguardando pagamento",
+      [OrderStatus.PAYMENT_CONFIRMED]: "✅ Pagamento confirmado",
+      [OrderStatus.IN_PROGRESS]: "⚙️ Em produção",
+      [OrderStatus.IN_REVIEW]: "🔍 Em revisão",
+      [OrderStatus.WAITING_APPROVAL]: "👀 Aguardando aprovação",
+      [OrderStatus.COMPLETED]: "🎉 Concluído",
+      [OrderStatus.CANCELLED]: "❌ Cancelado",
+      [OrderStatus.ARCHIVED]: "📦 Arquivado",
+    };
+
+    return new EmbedBuilder()
+      .setColor("#7C3AED")
+      .setTitle("⚙️ Gerenciar Pedido")
+      .addFields(
+        { name: "📦 Pedido", value: `\`${order.code}\``, inline: true },
+        { name: "📋 Status", value: statusMap[order.status] ?? order.status, inline: true },
+        {
+          name: "💰 Valor",
+          value: order.price != null ? `R$ ${order.price.toFixed(2)}` : "Não definido",
+          inline: true,
+        },
+        {
+          name: "🎫 Ticket",
+          value: statusMap[ticket.status as any] ?? ticket.status,
+          inline: true,
+        },
+        {
+          name: "🙋 Responsável",
+          value: ticket.claimedBy ? `<@${ticket.claimedBy}>` : "Não assumido",
+          inline: true,
+        },
+      )
+      .setFooter({ text: "Orbit Studio · Painel de Gestão" })
+      .setTimestamp();
+  }
+}
