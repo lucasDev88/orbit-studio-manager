@@ -3,7 +3,7 @@ import { BaseEvent } from "../structures/BaseEvent";
 import { BaseLoader } from "../structures/BaseLoader";
 import { Paths } from "../../database/utils/Paths";
 
-import { Logger } from "../../database/utils/Logger";
+import { LogCategory, Logger } from "../../database/utils/Logger";
 
 export class EventLoader extends BaseLoader<BaseEvent<any>> {
     protected readonly path = Paths.EVENTS;
@@ -11,7 +11,7 @@ export class EventLoader extends BaseLoader<BaseEvent<any>> {
     protected readonly baseClass = BaseEvent;
 
     public async load(client: OrbitClient): Promise<void> {
-        Logger.info("Carregando eventos...", "EventLoader");
+        Logger.info("Carregando eventos...", LogCategory.SYSTEM, "EventLoader");
 
         const events = await this.loadClasses();
 
@@ -26,13 +26,13 @@ export class EventLoader extends BaseLoader<BaseEvent<any>> {
 
             Logger.success(
                 `Evento "${event.name}" registrado.`,
-                "EventLoader"
+                LogCategory.SYSTEM, "EventLoader"
             );
         }
 
         Logger.success(
             `${events.length} evento(s) carregado(s).`,
-            "EventLoader"
+            LogCategory.SYSTEM, "EventLoader"
         );
     }
 }

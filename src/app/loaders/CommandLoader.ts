@@ -3,7 +3,7 @@ import { OrbitClient } from "../OrbitClient";
 import { BaseCommand } from "../structures/BaseCommand";
 import { BaseLoader } from "../structures/BaseLoader";
 
-import { Logger } from "../../database/utils/Logger";
+import { LogCategory, Logger } from "../../database/utils/Logger";
 import { Paths } from "../../database/utils/Paths";
 
 export class CommandLoader extends BaseLoader<BaseCommand> {
@@ -12,7 +12,7 @@ export class CommandLoader extends BaseLoader<BaseCommand> {
     protected readonly baseClass = BaseCommand;
 
     public async load(client: OrbitClient): Promise<void> {
-        Logger.info("Carregando comandos...", "CommandLoader");
+        Logger.info("Carregando comandos...", LogCategory.SYSTEM, "CommandLoader");
 
         const commands = await this.loadClasses();
 
@@ -21,13 +21,13 @@ export class CommandLoader extends BaseLoader<BaseCommand> {
 
             Logger.success(
                 `Comando "/${command.data.name}" carregado.`,
-                "CommandLoader"
+                LogCategory.SYSTEM, "CommandLoader"
             );
         }
 
         Logger.success(
             `${commands.length} comando(s) carregado(s).`,
-            "CommandLoader"
+            LogCategory.SYSTEM, "CommandLoader"
         );
     }
 }

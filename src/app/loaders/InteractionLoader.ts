@@ -1,5 +1,5 @@
 import { OrbitClient } from "../OrbitClient";
-import { Logger } from "../../database/utils/Logger";
+import { LogCategory, Logger } from "../../database/utils/Logger";
 
 import { OrbitInteraction } from "../structures/OrbitInteraction";
 
@@ -8,7 +8,7 @@ import { ServiceModalInteraction } from "../../discord/interactions/modals/Servi
 
 export class InteractionLoader {
   public async load(client: OrbitClient): Promise<void> {
-    Logger.info("Carregando interações...", "InteractionLoader");
+    Logger.info("Carregando interações...", LogCategory.SYSTEM, "InteractionLoader");
 
     const interactions: OrbitInteraction[] = [
       new ServiceSelectInteraction(),
@@ -26,14 +26,14 @@ export class InteractionLoader {
       Logger.success(
         `Interação "${interaction.customId}" carregada.`,
 
-        "InteractionLoader",
+        LogCategory.SYSTEM, "InteractionLoader"
       );
     }
 
     Logger.success(
       `${interactions.length} interação(ões) carregada(s).`,
 
-      "InteractionLoader",
+      LogCategory.SYSTEM, "InteractionLoader"
     );
   }
 }
