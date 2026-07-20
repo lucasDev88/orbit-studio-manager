@@ -1,4 +1,4 @@
-import { Events } from "discord.js";
+import { Events, MessageFlags } from "discord.js";
 import { BaseEvent } from "../../../app/structures/BaseEvent";
 import { InteractionHandler } from "../../../app/handlers/InteractionHandler";
 import { CommandHandler } from "../../interactions/commands/CommandHandler";
@@ -15,6 +15,7 @@ import { TicketClaimInteraction } from "./TicketClaimInteraction";
 import { TicketCloseInteraction } from "./TicketCloseInteraction";
 import { TicketDeleteInteraction } from "./TicketDeleteInteraction";
 
+import { InteractionHelper } from "../../../app/utils/InteractionHelper";
 import { CartService } from "../../../domain/services/CartService";
 import { ServiceService } from "../../../domain/services/ServiceService";
 import { OrderService } from "../../../domain/services/OrderService";
@@ -109,26 +110,26 @@ export class InteractionCreateEvent extends BaseEvent<Events.InteractionCreate> 
         await new TicketConfirmPaymentInteraction().execute(interaction);
         return;
       }
-
+      if (interaction.customId === "ticket_deliver") {
+        await new TicketDeliverInteraction().execute(interaction);
+        return;
+      }
+  
+      if (interaction.customId === "ticket_request_revision") {
+        await new TicketRequestRevisionInteraction().execute(interaction);
+        return;
+      }
+  
+      if (interaction.customId === "ticket_approve_delivery") {
+        await new TicketApproveDeliveryInteraction().execute(interaction);
+        return;
+      }
+      
       const handler = this.handler.get(interaction.customId);
       if (handler) await handler.execute(interaction);
       return;
     }
 
-    if (interaction.customId === "ticket_deliver") {
-      await new TicketDeliverInteraction().execute(interaction);
-      return;
-    }
-
-    if (interaction.customId === "ticket_request_revision") {
-      await new TicketRequestRevisionInteraction().execute(interaction);
-      return;
-    }
-
-    if (interaction.customId === "ticket_approve_delivery") {
-      await new TicketApproveDeliveryInteraction().execute(interaction);
-      return;
-    }
 
     // Select Menus — mesma lógica
     if (interaction.isStringSelectMenu()) {
@@ -173,7 +174,7 @@ export class InteractionCreateEvent extends BaseEvent<Events.InteractionCreate> 
         if (!fullSessionId) {
           await interaction.reply({
             content: "⏱️ Sessão expirada.",
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           return;
         }
@@ -182,14 +183,18 @@ export class InteractionCreateEvent extends BaseEvent<Events.InteractionCreate> 
         if (!state) {
           await interaction.reply({
             content: "⏱️ Sessão expirada.",
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           return;
         }
 
         const view = viewManager.resolve(state.currentView) as any;
         if (view.handleModalSubmit) {
-          await view.handleModalSubmit(interaction, state);
+          try {
+            await view.handleModalSubmit(interaction, state);
+          } catch (error) {
+            await InteractionHelper.handleError(interaction, error, "SettingsView Modal");
+          }
         }
         return;
       }

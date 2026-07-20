@@ -49,7 +49,10 @@ export default class OrbitCommand extends BaseCommand {
     stateManager.registerShortId(shortId, sessionId);
 
     const homeView = viewManager.resolve("home");
-    const render = homeView.render(stateManager.get(sessionId)!);
+    const state = stateManager.get(sessionId)!;
+    const enteredState = await homeView.onEnter(state);
+    stateManager.set(sessionId, enteredState);
+    const render = homeView.render(enteredState);
 
     await interaction.editReply({
       embeds: render.embeds,

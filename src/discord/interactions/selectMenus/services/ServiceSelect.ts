@@ -1,4 +1,4 @@
-import { StringSelectMenuInteraction } from "discord.js";
+import { MessageFlags, StringSelectMenuInteraction } from "discord.js";
 
 import { BaseSelectMenu } from "../../../../app/structures/BaseSelectMenu";
 
@@ -16,7 +16,7 @@ export class ServiceSelect extends BaseSelectMenu {
     await interaction.reply({
       content: `Você escolheu o plano: **${selected}**`,
 
-      ephemeral: true,
+      flags: MessageFlags.Ephemeral,
     });
   }
 }

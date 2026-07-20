@@ -1,6 +1,7 @@
 import {
   ButtonStyle,
   MessageComponentInteraction,
+  MessageFlags,
   ModalSubmitInteraction,
 } from "discord.js";
 import { BaseView, ViewRenderResult } from "../../../../app/ui/BaseView";
@@ -281,7 +282,7 @@ export class ProductFormView extends BaseView {
       if (!categoryId) {
         await interaction.reply({
           content: "❌ Selecione uma categoria antes de salvar.",
-          ephemeral: true,
+          flags: MessageFlags.Ephemeral,
         });
         return;
       }

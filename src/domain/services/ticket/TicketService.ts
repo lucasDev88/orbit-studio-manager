@@ -1,6 +1,7 @@
 import { AttachmentBuilder, ChannelType, Client, Guild, TextChannel } from "discord.js";
 import { Container } from "../../../app/container/Container";
 import { ServiceService } from "../ServiceService";
+import { ConfigService } from "../ConfigService";
 import { TicketRepository } from "../../repositories/TicketRepository";
 import { TicketChannelService } from "./TicketChannelService";
 import { TranscriptService } from "../TranscriptService";
@@ -24,20 +25,31 @@ export class TicketService {
     ownerId: string;
     client: Client;
   }): Promise<ITicket> {
-    const { Config } = await import("../../../database/config/Config.js");
     const guild = await data.client.guilds.fetch(data.guildId);
 
     const { Order } = await import("../../models/Order.js");
     const order = await Order.findById(data.orderId);
     if (!order) throw new Error("Pedido não encontrado.");
 
+    const guildConfig = await this.getConfig().getConfig(data.guildId);
+    const channels = guildConfig.channels ?? {};
+    const roles = guildConfig.roles ?? {};
+
+    const { Config } = await import("../../../database/config/Config.js");
+    const categoryId = channels.ticketCategory || Config.TICKET_CATEGORY_ID;
+    const staffRoleId = roles.staff || Config.STAFF_ROLE_ID;
+
     return await this.createTicket(
       guild,
-      Config.TICKET_CATEGORY_ID,
+      categoryId,
       data.ownerId,
       order,
-      Config.STAFF_ROLE_ID,
+      staffRoleId,
     );
+  }
+
+  private getConfig(): ConfigService {
+    return Container.resolve(ConfigService);
   }
 
   public async createTicket(
@@ -52,7 +64,7 @@ export class TicketService {
 
     const category = guild.channels.cache.get(categoryId);
     if (!category || category.type !== ChannelType.GuildCategory) {
-      throw new Error("Categoria de ticket inválida. Verifique TICKET_CATEGORY_ID no .env");
+      throw new Error("Categoria de ticket inválida. Configure a categoria de tickets nas Configurações Globais ou defina TICKET_CATEGORY_ID no .env");
     }
 
     const channel = await this.channels.create(
@@ -78,6 +90,12 @@ export class TicketService {
 
     const service = await this.serviceService.findById(serviceId);
     if (!service) throw new Error("Serviço do pedido não encontrado.");
+
+    const configService = Container.resolve(ConfigService);
+    const guildConfig = await configService.getConfig(guild.id);
+    if (guildConfig.embeds) {
+      this.ticketEmbed.setConfig(guildConfig.embeds);
+    }
 
     await channel.send({
       embeds: [this.ticketEmbed.build(ticket, order, service)],

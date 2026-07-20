@@ -2,6 +2,7 @@ import {
   ButtonStyle,
   Client,
   MessageComponentInteraction,
+  MessageFlags,
   ModalSubmitInteraction,
 } from "discord.js";
 import { BaseView, ViewRenderResult } from "../../../../app/ui/BaseView";
@@ -230,7 +231,7 @@ export class PanelFormView extends BaseView {
       } catch (error: any) {
         await interaction.followUp({
           content: `❌ Erro ao publicar: ${error.message}`,
-          ephemeral: true,
+          flags: MessageFlags.Ephemeral,
         });
         return state;
       }

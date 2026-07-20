@@ -1,4 +1,4 @@
-import { ChatInputCommandInteraction } from "discord.js";
+import { ChatInputCommandInteraction, MessageFlags } from "discord.js";
 
 import { OrbitClient } from "../../../app/OrbitClient";
 import { LogCategory, Logger } from "../../../database/utils/Logger";
@@ -14,9 +14,13 @@ export class CommandHandler {
       Logger.warn(
         `Comando não encontrado: ${interaction.commandName}`,
         LogCategory.SYSTEM,
-        "CommandHandler"
+        "CommandHandler",
       );
 
+      await interaction.reply({
+        content: `❌ Comando \`/${interaction.commandName}\` não encontrado.`,
+        flags: MessageFlags.Ephemeral,
+      });
       return;
     }
 
@@ -26,7 +30,7 @@ export class CommandHandler {
       Logger.error(
         `Erro executando comando: ${interaction.commandName}`,
         LogCategory.SYSTEM,
-        "CommandHandler"
+        "CommandHandler",
       );
 
       console.error(error);
@@ -34,12 +38,12 @@ export class CommandHandler {
       if (interaction.replied || interaction.deferred) {
         await interaction.followUp({
           content: "❌ Ocorreu um erro ao executar esse comando.",
+          flags: MessageFlags.Ephemeral,
         });
       } else {
         await interaction.reply({
           content: "❌ Ocorreu um erro ao executar esse comando.",
-
-          ephemeral: true,
+          flags: MessageFlags.Ephemeral,
         });
       }
     }

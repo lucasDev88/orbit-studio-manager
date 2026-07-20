@@ -1,10 +1,19 @@
-import { MessageComponentInteraction } from "discord.js";
+import { MessageComponentInteraction, MessageFlags } from "discord.js";
 import { StateManager, ViewState } from "./StateManager";
 import { ViewManager } from "./ViewManager";
 import { Logger, LogCategory } from "../../database/utils/Logger";
 
 const SESSION_EXPIRED_MESSAGE =
   "⏱️ Sua sessão expirou. Use `/orbit` novamente para continuar.";
+
+/** Garante que a interação tenha uma resposta inicial antes de editReply. */
+async function ensureResponded(
+  interaction: MessageComponentInteraction,
+): Promise<void> {
+  if (!interaction.replied && !interaction.deferred) {
+    await interaction.deferUpdate();
+  }
+}
 
 export class Router {
   constructor(
@@ -24,7 +33,7 @@ export class Router {
     if (!shortId) {
       await interaction.reply({
         content: "❌ Interação inválida.",
-        ephemeral: true,
+        flags: MessageFlags.Ephemeral,
       });
       return;
     }
@@ -34,7 +43,7 @@ export class Router {
     if (!fullSessionId) {
       await interaction.reply({
         content: SESSION_EXPIRED_MESSAGE,
-        ephemeral: true,
+        flags: MessageFlags.Ephemeral,
       });
       return;
     }
@@ -44,37 +53,21 @@ export class Router {
     if (!state) {
       await interaction.reply({
         content: SESSION_EXPIRED_MESSAGE,
-        ephemeral: true,
+        flags: MessageFlags.Ephemeral,
       });
       return;
     }
 
-    // Ações que abrem modal NÃO podem ter deferUpdate antes
-    const MODAL_ACTIONS = [
-      "cat_form_open", 
-      "prod_form_open", 
-      "q_add",
-      "panel_form_open",
-      "embed_edit_open",   
-      "embed_images_open",
-      "ticket_set_price",
-      "pix_form_open",
-      "ticket_deliver",
-      "ticket_request_revision",
-    ];
-    
-    const action = parts[1];
-    const isModalAction = MODAL_ACTIONS.includes(action);
-
-    if (!isModalAction) {
-      await interaction.deferUpdate();
-    }
+    // Router does NOT auto-defer here — the View decides how to respond.
+    // Views that need showModal() must receive a fresh interaction.
 
     try {
       const view = this.viewManager.resolve(state.currentView);
       const nextState = await view.handleAction(interaction, state);
 
       if (nextState === null) return;
+
+      this.stateManager.set(fullSessionId, nextState);
 
       if (nextState.currentView !== state.currentView) {
         const currentView = this.viewManager.resolve(state.currentView);
@@ -84,20 +77,31 @@ export class Router {
         const enteredState = await nextView.onEnter(nextState);
 
         this.stateManager.set(fullSessionId, enteredState);
+        await ensureResponded(interaction);
         await interaction.editReply(nextView.render(enteredState));
         return;
       }
 
-      this.stateManager.set(fullSessionId, nextState);
+      if (interaction.replied) return;
 
-      // Se era ação de modal, não tenta editar reply (modal foi aberto)
-      if (!isModalAction) {
-        await interaction.editReply(view.render(nextState));
+      if (!interaction.deferred) {
+        await interaction.deferUpdate();
       }
+      await interaction.editReply(view.render(nextState));
     } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : String(error);
+      const stack = error instanceof Error ? error.stack : "";
+
       Logger.error(
-        `Erro ao despachar interação: ${error}`,
-        LogCategory.SYSTEM,
+        `[Router] ${errorMessage}\n` +
+        `  Interaction: ${interaction.id}\n` +
+        `  CustomId: ${interaction.customId}\n` +
+        `  User: ${interaction.user.id}\n` +
+        `  Guild: ${interaction.guildId}\n` +
+        `  Replied: ${interaction.replied}\n` +
+        `  Deferred: ${interaction.deferred}\n` +
+        `  Stack: ${stack}`,
+        LogCategory.ERROR,
         "Router",
       );
 
@@ -111,17 +115,13 @@ export class Router {
         } else {
           await interaction.reply({
             content: "❌ Ocorreu um erro inesperado. Tente novamente.",
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
         }
       } catch (_) {}
     }
   }
 
-  /**
-   * Navega para uma view diferente programaticamente.
-   * Usado dentro de handleAction quando a view decide para onde ir.
-   */
   public async navigateTo(
     interaction: MessageComponentInteraction,
     sessionId: string,
@@ -144,6 +144,7 @@ export class Router {
 
     const enteredState = await nextView.onEnter(nextState);
     this.stateManager.set(sessionId, enteredState);
+    await ensureResponded(interaction);
     await interaction.editReply(nextView.render(enteredState));
   }
 
@@ -170,6 +171,7 @@ export class Router {
 
     const enteredState = await prevView.onEnter(nextState);
     this.stateManager.set(sessionId, enteredState);
+    await ensureResponded(interaction);
     await interaction.editReply(prevView.render(enteredState));
   }
 }

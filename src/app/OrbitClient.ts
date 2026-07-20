@@ -63,6 +63,21 @@ import { DeliveryRepository } from "../domain/repositories/DeliveryRepository";
 import { RevisionRepository } from "../domain/repositories/RevisionRepository";
 import { DeliveryService } from "../domain/services/DeliveryService";
 
+import { CouponRepository } from "../domain/repositories/CouponRepository";
+import { CouponService } from "../domain/services/CouponService";
+import { CouponsListView } from "../discord/ui/views/admin/CouponsListView";
+import { CouponFormView } from "../discord/ui/views/admin/CouponFormView";
+
+import { LogRepository } from "../domain/repositories/LogRepository";
+import { LogService } from "../domain/services/LogService";
+import { LogsView } from "../discord/ui/views/admin/LogsView";
+
+import { StatisticsService } from "../domain/services/StatisticsService";
+import { StatisticsView } from "../discord/ui/views/admin/StatisticsView";
+
+import { ClientProfileView } from "../discord/ui/views/admin/ClientProfileView";
+import { SettingsView } from "../discord/ui/views/admin/SettingsView";
+
 import { OrbitInteraction } from "./structures/OrbitInteraction";
 
 const factory = new ComponentFactory();
@@ -83,6 +98,14 @@ const orderRepository = new OrderRepository();
 const orderService = new OrderService(orderRepository, cartService, customerService);
 
 const router = new Router(viewManager, stateManager);
+const couponRepository = new CouponRepository();
+const couponService = new CouponService(couponRepository);
+
+const logRepository = new LogRepository();
+const logService = new LogService(logRepository);
+
+const statisticsService = new StatisticsService();
+
 const configRepository = new ConfigRepository();
 const configService = new ConfigService(configRepository);
 const paymentRepository = new PaymentRepository();
@@ -114,7 +137,7 @@ export class OrbitClient extends Client {
 
   public async start(): Promise<void> {
     try {
-      viewManager.register(new HomeView(factory, router));
+      viewManager.register(new HomeView(factory, router, configService));
       viewManager.register(new CategoriesListView(factory, router, categoryService));
       viewManager.register(new CategoryFormView(factory, router, categoryService));
       viewManager.register(new ProductsListView(factory, router, serviceService, categoryService));
@@ -126,6 +149,12 @@ export class OrbitClient extends Client {
       viewManager.register(new PixConfigView(factory, router, configService, stateManager));
       viewManager.register(new OrdersListView(factory, router, orderService));
       viewManager.register(new OrderDetailView(factory, router, orderService));
+      viewManager.register(new CouponsListView(factory, router, couponService));
+      viewManager.register(new CouponFormView(factory, router, couponService));
+      viewManager.register(new LogsView(factory, router, logService));
+      viewManager.register(new StatisticsView(factory, router, statisticsService));
+      viewManager.register(new ClientProfileView(factory, router, customerService, orderService));
+      viewManager.register(new SettingsView(factory, router, configService));
 
       Container.register(ConfigService, configService);
       Container.register(PaymentService, paymentService);
@@ -144,6 +173,9 @@ export class OrbitClient extends Client {
       Container.register(TicketChannelService, new TicketChannelService());
       Container.register(OrderRepository, orderRepository);
       Container.register(DeliveryService, deliveryService);
+      Container.register(CouponService, couponService);
+      Container.register(LogService, logService);
+      Container.register(StatisticsService, statisticsService);
       
       Logger.info(
         "Conectando ao banco de dados...",

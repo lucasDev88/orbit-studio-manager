@@ -1,70 +1,67 @@
 import { MessageComponentInteraction } from "discord.js";
-import { ButtonStyle } from "discord.js";
+import { ButtonStyle, MessageFlags } from "discord.js";
 import { BaseView, ViewRenderResult } from "../../../app/ui/BaseView";
 import { ViewState } from "../../../app/ui/StateManager";
 import { Router } from "../../../app/ui/Router";
+import { ConfigService } from "../../../domain/services/ConfigService";
+
+const NAV_ITEMS: { id: string; label: string; emoji: string }[] = [
+  { id: "products", label: "Produtos", emoji: "📦" },
+  { id: "categories", label: "Categorias", emoji: "📁" },
+  { id: "panels", label: "Painéis", emoji: "🖥️" },
+  { id: "orders", label: "Pedidos", emoji: "🛒" },
+  { id: "clients", label: "Clientes", emoji: "👤" },
+  { id: "settings", label: "Configurações", emoji: "⚙️" },
+  { id: "coupons", label: "Cupons", emoji: "🎟️" },
+  { id: "statistics", label: "Estatísticas", emoji: "📊" },
+  { id: "logs", label: "Logs", emoji: "📋" },
+];
 
 export class HomeView extends BaseView {
   public readonly name = "home";
 
   private router: Router;
+  private configService: ConfigService;
 
-  constructor(factory: any, router: Router) {
+  constructor(factory: any, router: Router, configService: ConfigService) {
     super(factory);
     this.router = router;
+    this.configService = configService;
+  }
+
+  public async onEnter(state: ViewState): Promise<ViewState> {
+    const config = await this.configService.getConfig(state.data.guildId);
+    return { ...state, data: { ...state.data, config } };
   }
 
   public render(state: ViewState): ViewRenderResult {
+    const config = state.data.config ?? {};
+    const embedConfig = config.embeds ?? {};
+
     const embed = this.factory.embed({
       title: "🌌 Orbit Studio Manager",
       description:
         "Bem-vindo ao painel administrativo.\nEscolha um módulo para gerenciar.",
-      footer: "Orbit Studio · Painel Administrativo",
+      footer: embedConfig.footer ?? "Orbit Studio · Painel Administrativo",
+      color: embedConfig.color
+        ? parseInt(embedConfig.color.replace("#", ""), 16)
+        : undefined,
     });
 
-    const row1 = this.factory.row(
-      this.factory.button({
-        customId: `orbit:nav:${this.getSessionId(state)}:products`,
-        label: "Produtos",
-        emoji: "📦",
-        style: ButtonStyle.Secondary,
-      }),
-      this.factory.button({
-        customId: `orbit:nav:${this.getSessionId(state)}:categories`,
-        label: "Categorias",
-        emoji: "📁",
-        style: ButtonStyle.Secondary,
-      }),
-      this.factory.button({
-        customId: `orbit:nav:${this.getSessionId(state)}:panels`,
-        label: "Painéis",
-        emoji: "🖥️",
-        style: ButtonStyle.Secondary,
-      }),
-    );
+    const rows = [];
+    for (let i = 0; i < NAV_ITEMS.length; i += 3) {
+      const navButtons = NAV_ITEMS.slice(i, i + 3).map((item) =>
+        this.factory.button({
+          customId: `orbit:nav:${this.getSessionId(state)}:${item.id}`,
+          label: item.label,
+          emoji: item.emoji,
+          style: ButtonStyle.Secondary,
+        }),
+      );
+      rows.push(this.factory.row(...navButtons));
+    }
 
-    const row2 = this.factory.row(
-      this.factory.button({
-        customId: `orbit:nav:${this.getSessionId(state)}:orders`,
-        label: "Pedidos",
-        emoji: "🛒",
-        style: ButtonStyle.Secondary,
-      }),
-      this.factory.button({
-        customId: `orbit:nav:${this.getSessionId(state)}:tickets`,
-        label: "Tickets",
-        emoji: "🎫",
-        style: ButtonStyle.Secondary,
-      }),
-      this.factory.button({
-        customId: `orbit:nav:${this.getSessionId(state)}:settings`,
-        label: "Configurações",
-        emoji: "⚙️",
-        style: ButtonStyle.Secondary,
-      }),
-    );
-
-    return { embeds: [embed], components: [row1, row2] };
+    return { embeds: [embed], components: rows };
   }
 
   public async handleAction(
@@ -77,33 +74,31 @@ export class HomeView extends BaseView {
 
     if (!target) return null;
 
-    // Navegação para os módulos — views ainda não implementadas
-    // retornam aviso até a Fase 2 em diante implementá-las
     const implemented: Record<string, string> = {
       products: "products",
       categories: "categories",
       panels: "panels",
       orders: "orders",
-      settings: "pix_config",
+      clients: "client_profile",
+      coupons: "coupons",
+      statistics: "statistics",
+      logs: "logs",
+      settings: "settings",
     };
 
     if (implemented[target]) {
       await this.router.navigateTo(interaction, state.data.fullSessionId, implemented[target]);
-      return null; // Router já atualizou a mensagem
+      return null;
     }
 
-    // Módulo ainda não implementado
-    await interaction.followUp({
+    await interaction.deferUpdate();
+    await interaction.editReply({
       content: `🚧 O módulo **${target}** ainda está em desenvolvimento.`,
-      ephemeral: true,
     });
 
     return null;
   }
 
-  /**
-   * Extrai o sessionId do state.data (colocado lá pelo comando /orbit).
-   */
   private getSessionId(state: ViewState): string {
     return state.data.sessionId ?? "unknown";
   }

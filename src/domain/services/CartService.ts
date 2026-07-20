@@ -14,7 +14,7 @@ export class CartService {
   public async create(data: {
     customerId: string;
     guildId: string;
-    panelId: string;
+    panelId?: string;
     serviceId: string;
   }): Promise<ICart> {
     const service = await this.serviceRepository.findById(data.serviceId);

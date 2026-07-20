@@ -2,11 +2,29 @@ import { EmbedBuilder } from "discord.js";
 import { ITicket } from "../../../domain/models/Ticket";
 import { IOrder, OrderStatus } from "../../../domain/models/Order";
 import { IService, PriceType } from "../../../domain/models/Service";
+import { IEmbedConfig } from "../../../domain/models/Config";
 
 export class TicketEmbed {
+  private config: IEmbedConfig;
+
+  constructor(config: IEmbedConfig = {}) {
+    this.config = config;
+  }
+
+  public setConfig(config: IEmbedConfig): void {
+    this.config = config;
+  }
+
   public build(ticket: ITicket, order: IOrder, service: IService): EmbedBuilder {
-    return new EmbedBuilder()
-      .setColor("#7C3AED")
+    const color = parseInt((this.config.color ?? "#7C3AED").replace("#", ""), 16);
+    const footer = this.config.footer ?? "Orbit Studio";
+    const footerIcon = this.config.footerIcon ?? undefined;
+    const author = this.config.author ?? undefined;
+    const authorIcon = this.config.authorIcon ?? undefined;
+    const thumbnail = this.config.thumbnail ?? undefined;
+
+    const embed = new EmbedBuilder()
+      .setColor(color)
       .setTitle(`🎫 Ticket • ${order.code}`)
       .setDescription(
         "Obrigado por comprar na **Orbit Studio**.\n\n" +
@@ -34,8 +52,12 @@ export class TicketEmbed {
           inline: true,
         },
       )
-      .setFooter({ text: "Orbit Studio" })
+      .setFooter({ text: footer, iconURL: footerIcon })
       .setTimestamp();
+
+    if (thumbnail) embed.setThumbnail(thumbnail);
+
+    return embed;
   }
 
   private formatPrice(order: IOrder, service: IService): string {

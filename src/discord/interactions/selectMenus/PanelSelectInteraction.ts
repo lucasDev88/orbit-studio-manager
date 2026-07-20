@@ -1,4 +1,4 @@
-import { StringSelectMenuInteraction, ModalBuilder, TextInputBuilder, TextInputStyle, ActionRowBuilder } from "discord.js";
+import { ActionRowBuilder, MessageFlags, ModalBuilder, StringSelectMenuInteraction, TextInputBuilder, TextInputStyle } from "discord.js";
 import { CartService } from "../../../domain/services/CartService";
 import { ServiceService } from "../../../domain/services/ServiceService";
 import { Logger, LogCategory } from "../../../database/utils/Logger";
@@ -23,12 +23,12 @@ export class PanelSelectInteraction {
       const service = await this.serviceService.findById(serviceId);
 
       if (!service) {
-        await interaction.reply({ content: "❌ Serviço não encontrado.", ephemeral: true });
+        await interaction.reply({ content: "❌ Serviço não encontrado.", flags: MessageFlags.Ephemeral });
         return;
       }
 
       if (!service.available) {
-        await interaction.reply({ content: "❌ Este serviço não está disponível no momento.", ephemeral: true });
+        await interaction.reply({ content: "❌ Este serviço não está disponível no momento.", flags: MessageFlags.Ephemeral });
         return;
       }
 
@@ -55,7 +55,7 @@ export class PanelSelectInteraction {
       );
 
       if (!interaction.replied && !interaction.deferred) {
-        await interaction.reply({ content: "❌ Ocorreu um erro. Tente novamente.", ephemeral: true });
+        await interaction.reply({ content: "❌ Ocorreu um erro. Tente novamente.", flags: MessageFlags.Ephemeral });
       }
     }
   }

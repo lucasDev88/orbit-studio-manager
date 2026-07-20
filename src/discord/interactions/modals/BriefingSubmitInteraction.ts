@@ -90,9 +90,14 @@ export class BriefingSubmitInteraction {
         "BriefingSubmitInteraction",
       );
 
-      if (interaction.deferred) {
+      if (interaction.replied || interaction.deferred) {
         await interaction.editReply({
           content: `❌ Erro ao criar pedido: ${error.message}`,
+        });
+      } else {
+        await interaction.reply({
+          content: `❌ Erro ao criar pedido: ${error.message}`,
+          flags: MessageFlags.Ephemeral,
         });
       }
     }

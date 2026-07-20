@@ -2,6 +2,7 @@ import { ButtonInteraction, MessageFlags } from "discord.js";
 import { Container } from "../../../app/container/Container";
 import { TicketRepository } from "../../../domain/repositories/TicketRepository";
 import { OrderRepository } from "../../../domain/repositories/OrderRepository";
+import { ConfigService } from "../../../domain/services/ConfigService";
 import { TicketManageEmbed } from "../../components/embeds/TicketManageEmbed";
 import { TicketManageButtons } from "../../components/buttons/TicketManageButtons";
 import { Logger, LogCategory } from "../../../database/utils/Logger";
@@ -26,7 +27,10 @@ export class TicketManageInteraction {
         return;
       }
 
-      const embed = new TicketManageEmbed().build(ticket, order);
+      const configService = Container.resolve(ConfigService);
+      const guildConfig = await configService.getConfig(interaction.guildId!);
+      const manageEmbed = new TicketManageEmbed(guildConfig.embeds ?? {});
+      const embed = manageEmbed.build(ticket, order);
       const buttons = new TicketManageButtons();
 
       await interaction.reply({

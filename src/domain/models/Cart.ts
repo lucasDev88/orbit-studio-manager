@@ -14,7 +14,7 @@ export interface ICartItem {
 export interface ICart extends Document {
   customerId: string;
   guildId: string;
-  panelId: Types.ObjectId;
+  panelId?: Types.ObjectId;
   item: ICartItem;
   briefing: { question: string; answer: string }[];
   expiresAt: Date;
@@ -26,7 +26,7 @@ const CartSchema = new Schema<ICart>(
   {
     customerId: { type: String, required: true },
     guildId: { type: String, required: true },
-    panelId: { type: Schema.Types.ObjectId, ref: "SalesPanel", required: true },
+    panelId: { type: Schema.Types.ObjectId, ref: "SalesPanel" },
 
     item: {
       serviceId: {

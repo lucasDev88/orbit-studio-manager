@@ -1,18 +1,32 @@
 import { EmbedBuilder } from "discord.js";
 import { ITicket, TicketStatus } from "../../../domain/models/Ticket";
 import { IOrder, OrderStatus } from "../../../domain/models/Order";
+import { IEmbedConfig } from "../../../domain/models/Config";
 
 export class TicketManageEmbed {
+  private config: IEmbedConfig;
 
   private readonly ticketStatusMap: Record<TicketStatus, string> = {
-  [TicketStatus.OPEN]: "🟢 Aberto",
-  [TicketStatus.CLAIMED]: "🔵 Assumido",
-  [TicketStatus.CLOSED]: "🔒 Fechado",
-  [TicketStatus.DELETED]: "🗑️ Deletado",
-  [TicketStatus.ARCHIVED]: "📦 Arquivado",
-};
+    [TicketStatus.OPEN]: "🟢 Aberto",
+    [TicketStatus.CLAIMED]: "🔵 Assumido",
+    [TicketStatus.CLOSED]: "🔒 Fechado",
+    [TicketStatus.DELETED]: "🗑️ Deletado",
+    [TicketStatus.ARCHIVED]: "📦 Arquivado",
+  };
+
+  constructor(config: IEmbedConfig = {}) {
+    this.config = config;
+  }
+
+  public setConfig(config: IEmbedConfig): void {
+    this.config = config;
+  }
 
   public build(ticket: ITicket, order: IOrder): EmbedBuilder {
+    const color = parseInt((this.config.color ?? "#7C3AED").replace("#", ""), 16);
+    const footer = this.config.footer ?? "Orbit Studio";
+    const footerIcon = this.config.footerIcon ?? undefined;
+
     const statusMap: Record<OrderStatus, string> = {
       [OrderStatus.WAITING_QUOTE]: "⏳ Aguardando orçamento",
       [OrderStatus.WAITING_PAYMENT]: "💳 Aguardando pagamento",
@@ -26,7 +40,7 @@ export class TicketManageEmbed {
     };
 
     return new EmbedBuilder()
-      .setColor("#7C3AED")
+      .setColor(color)
       .setTitle("⚙️ Gerenciar Pedido")
       .addFields(
         { name: "📦 Pedido", value: `\`${order.code}\``, inline: true },
@@ -47,7 +61,7 @@ export class TicketManageEmbed {
           inline: true,
         },
       )
-      .setFooter({ text: "Orbit Studio · Painel de Gestão" })
+      .setFooter({ text: footer, iconURL: footerIcon })
       .setTimestamp();
   }
 }

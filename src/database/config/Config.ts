@@ -18,17 +18,18 @@ export class Config {
     public static readonly COMMAND_MODE: string =
         process.env.COMMAND_MODE ?? "guild";
 
-    public static readonly TICKET_CATEGORY_ID: string = this.get("TICKET_CATEGORY_ID");
+    public static readonly TICKET_CATEGORY_ID: string = this.getOptional("TICKET_CATEGORY_ID", "");
 
-    public static readonly STAFF_ROLE_ID: string = this.get("STAFF_ROLE_ID");
+    public static readonly STAFF_ROLE_ID: string = this.getOptional("STAFF_ROLE_ID", "");
 
-    public static readonly TICKET_LOG_CHANNEL_ID: string = this.get("TICKET_LOG_CHANNEL_ID");
+    public static readonly TICKET_LOG_CHANNEL_ID: string = this.getOptional("TICKET_LOG_CHANNEL_ID", "");
 
     public static readonly COLORS = {
         PRIMARY: "#7C3AED",
+        SECONDARY: "#8B5CF6",
         SUCCESS: "#22C55E",
         ERROR: "#EF4444",
-        WARNING: "#F59E0B"
+        WARNING: "#F59E0B",
     };
 
     private static get(key: string): string {
@@ -39,7 +40,10 @@ export class Config {
         }
 
         return value;
+    }
 
+    private static getOptional(key: string, defaultValue: string): string {
+        return process.env[key] ?? defaultValue;
     }
 
 }
