@@ -59,6 +59,9 @@ import { ConfigService } from "../domain/services/ConfigService";
 import { PaymentRepository } from "../domain/repositories/PaymentRepository";
 import { PaymentService } from "../domain/services/PaymentService";
 import { PixConfigView } from "../discord/ui/views/config/PixConfigView";
+import { DeliveryRepository } from "../domain/repositories/DeliveryRepository";
+import { RevisionRepository } from "../domain/repositories/RevisionRepository";
+import { DeliveryService } from "../domain/services/DeliveryService";
 
 import { OrbitInteraction } from "./structures/OrbitInteraction";
 
@@ -84,6 +87,15 @@ const configRepository = new ConfigRepository();
 const configService = new ConfigService(configRepository);
 const paymentRepository = new PaymentRepository();
 const paymentService = new PaymentService(paymentRepository, orderService, configService);
+
+const deliveryRepository = new DeliveryRepository();
+const revisionRepository = new RevisionRepository();
+const deliveryService = new DeliveryService(
+  deliveryRepository,
+  revisionRepository,
+  orderService,
+  serviceRepository,
+);
 
 export class OrbitClient extends Client {
   public readonly commands = new Collection<string, BaseCommand>();
@@ -131,6 +143,7 @@ export class OrbitClient extends Client {
       Container.register(TicketService, new TicketService());
       Container.register(TicketChannelService, new TicketChannelService());
       Container.register(OrderRepository, orderRepository);
+      Container.register(DeliveryService, deliveryService);
       
       Logger.info(
         "Conectando ao banco de dados...",
