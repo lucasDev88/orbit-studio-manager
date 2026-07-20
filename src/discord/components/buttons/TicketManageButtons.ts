@@ -47,6 +47,26 @@ export class TicketManageButtons {
     );
   }
 
+  public buildDeliveryActions(): ActionRowBuilder<ButtonBuilder> {
+    return new ActionRowBuilder<ButtonBuilder>().addComponents(
+      new ButtonBuilder()
+        .setCustomId("ticket_deliver")
+        .setLabel("Entregar")
+        .setEmoji("📦")
+        .setStyle(ButtonStyle.Success),
+      new ButtonBuilder()
+        .setCustomId("ticket_request_revision")
+        .setLabel("Solicitar Revisão")
+        .setEmoji("🔄")
+        .setStyle(ButtonStyle.Secondary),
+      new ButtonBuilder()
+        .setCustomId("ticket_approve_delivery")
+        .setLabel("Aprovar Entrega")
+        .setEmoji("🎉")
+        .setStyle(ButtonStyle.Success),
+    );
+  }
+
   public buildStatusSelect(): ActionRowBuilder<StringSelectMenuBuilder> {
     return new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(
       new StringSelectMenuBuilder()

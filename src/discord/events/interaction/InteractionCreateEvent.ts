@@ -29,6 +29,12 @@ import { TicketStatusSelectInteraction } from "../../interactions/selectMenus/Ti
 import { TicketPriceSubmitInteraction } from "../../interactions/modals/TicketPriceSubmitInteraction";
 import { OrderRepository } from "../../../domain/repositories/OrderRepository";
 
+import { TicketDeliverInteraction } from "../../interactions/buttons/TicketDeliverInteraction";
+import { TicketRequestRevisionInteraction } from "../../interactions/buttons/TicketRequestRevisionInteraction";
+import { TicketApproveDeliveryInteraction } from "../../interactions/buttons/TicketApproveDeliveryInteraction";
+import { TicketDeliverSubmitInteraction } from "../../interactions/modals/TicketDeliverSubmitInteraction";
+import { TicketRevisionSubmitInteraction } from "../../interactions/modals/TicketRevisionSubmitInteraction";
+
 import { TicketRequestPaymentInteraction } from "../../interactions/buttons/TicketRequestPaymentInteraction";
 import { TicketConfirmPaymentInteraction } from "../../interactions/buttons/TicketConfirmPaymentInteraction";
 
@@ -106,6 +112,21 @@ export class InteractionCreateEvent extends BaseEvent<Events.InteractionCreate> 
 
       const handler = this.handler.get(interaction.customId);
       if (handler) await handler.execute(interaction);
+      return;
+    }
+
+    if (interaction.customId === "ticket_deliver") {
+      await new TicketDeliverInteraction().execute(interaction);
+      return;
+    }
+
+    if (interaction.customId === "ticket_request_revision") {
+      await new TicketRequestRevisionInteraction().execute(interaction);
+      return;
+    }
+
+    if (interaction.customId === "ticket_approve_delivery") {
+      await new TicketApproveDeliveryInteraction().execute(interaction);
       return;
     }
 
@@ -189,6 +210,16 @@ export class InteractionCreateEvent extends BaseEvent<Events.InteractionCreate> 
 
       if (interaction.customId.startsWith("ticket_price_submit:")) {
         await new TicketPriceSubmitInteraction().execute(interaction);
+        return;
+      }
+
+      if (interaction.customId.startsWith("ticket_deliver_submit:")) {
+        await new TicketDeliverSubmitInteraction().execute(interaction);
+        return;
+      }
+
+      if (interaction.customId.startsWith("ticket_revision_submit:")) {
+        await new TicketRevisionSubmitInteraction().execute(interaction);
         return;
       }
 

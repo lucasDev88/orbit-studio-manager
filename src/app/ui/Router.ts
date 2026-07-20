@@ -59,6 +59,8 @@ export class Router {
       "embed_images_open",
       "ticket_set_price",
       "pix_form_open",
+      "ticket_deliver",
+      "ticket_request_revision",
     ];
     
     const action = parts[1];

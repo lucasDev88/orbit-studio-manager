@@ -61,6 +61,9 @@ export interface IService extends Document {
 
   createdAt: Date;
   updatedAt: Date;
+
+  maxRevisions: number;
+  revisionDeadlineDays?: number;
 }
 
 const ServiceQuestionSchema = new Schema<IServiceQuestion>(
@@ -114,6 +117,8 @@ const ServiceSchema = new Schema<IService>(
     featured: { type: Boolean, default: false },
     active: { type: Boolean, default: true },
     available: { type: Boolean, default: true },
+    maxRevisions: { type: Number, default: 2 },
+    revisionDeadlineDays: { type: Number, default: null },
   },
   { timestamps: true },
 );

@@ -35,6 +35,7 @@ export class TicketManageInteraction {
           buttons.buildStatusSelect(),
           buttons.buildActions(),
           buttons.buildPaymentActions(),
+          buttons.buildDeliveryActions(),
         ],
         flags: MessageFlags.Ephemeral,
       });
