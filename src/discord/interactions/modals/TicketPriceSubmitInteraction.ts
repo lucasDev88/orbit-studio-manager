@@ -1,4 +1,4 @@
-import { ModalSubmitInteraction, MessageFlags } from "discord.js";
+import { ModalSubmitInteraction, MessageFlags, TextChannel } from "discord.js";
 import { Container } from "../../../app/container/Container";
 import { TicketRepository } from "../../../domain/repositories/TicketRepository";
 import { OrderService } from "../../../domain/services/OrderService";
@@ -37,9 +37,9 @@ export class TicketPriceSubmitInteraction {
       });
 
       // Notifica no canal do ticket
-      await interaction.channel?.send({
-        content: `💰 O valor do seu pedido foi definido: **R$ ${price.toFixed(2)}**\nAguardando pagamento.`,
-      });
+      if (interaction.channel instanceof TextChannel) {
+        await interaction.channel.send(`💰 O valor do seu pedido foi definido: **R$ ${price.toFixed(2)}**\nAguardando pagamento.`)
+      }
 
       Logger.info(
         `Preço definido: R$ ${price} — pedido: ${ticket.orderId}`,

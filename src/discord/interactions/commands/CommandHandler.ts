@@ -1,7 +1,7 @@
 import { ChatInputCommandInteraction } from "discord.js";
 
 import { OrbitClient } from "../../../app/OrbitClient";
-import { Logger } from "../../../database/utils/Logger";
+import { LogCategory, Logger } from "../../../database/utils/Logger";
 
 export class CommandHandler {
   public static async execute(
@@ -13,7 +13,8 @@ export class CommandHandler {
     if (!command) {
       Logger.warn(
         `Comando não encontrado: ${interaction.commandName}`,
-        "CommandHandler",
+        LogCategory.SYSTEM,
+        "CommandHandler"
       );
 
       return;
@@ -24,7 +25,8 @@ export class CommandHandler {
     } catch (error) {
       Logger.error(
         `Erro executando comando: ${interaction.commandName}`,
-        "CommandHandler",
+        LogCategory.SYSTEM,
+        "CommandHandler"
       );
 
       console.error(error);

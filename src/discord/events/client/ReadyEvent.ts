@@ -1,5 +1,5 @@
 import { BaseEvent } from "../../../app/structures/BaseEvent";
-import { Logger } from "../../../database/utils/Logger";
+import { LogCategory, Logger } from "../../../database/utils/Logger";
 
 export class ReadyEvent extends BaseEvent<"clientReady"> {
     public readonly name = "clientReady";
@@ -9,7 +9,8 @@ export class ReadyEvent extends BaseEvent<"clientReady"> {
     public execute(): void {
         Logger.success(
             "Orbit Studio Manager conectado ao Discord!",
-            "Discord"
+            LogCategory.SYSTEM,
+            "Ready"
         );
     }
 }

@@ -25,7 +25,7 @@ export class TicketCloseInteraction {
         return;
       }
 
-      await ticketService.close(ticket._id.toString());
+      await ticketService.close(ticket._id.toString(), interaction.user.id);
 
       await interaction.reply({ content: "🔒 Ticket fechado." });
 

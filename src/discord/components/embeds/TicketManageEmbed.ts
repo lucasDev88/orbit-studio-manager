@@ -3,6 +3,15 @@ import { ITicket, TicketStatus } from "../../../domain/models/Ticket";
 import { IOrder, OrderStatus } from "../../../domain/models/Order";
 
 export class TicketManageEmbed {
+
+  private readonly ticketStatusMap: Record<TicketStatus, string> = {
+  [TicketStatus.OPEN]: "🟢 Aberto",
+  [TicketStatus.CLAIMED]: "🔵 Assumido",
+  [TicketStatus.CLOSED]: "🔒 Fechado",
+  [TicketStatus.DELETED]: "🗑️ Deletado",
+  [TicketStatus.ARCHIVED]: "📦 Arquivado",
+};
+
   public build(ticket: ITicket, order: IOrder): EmbedBuilder {
     const statusMap: Record<OrderStatus, string> = {
       [OrderStatus.WAITING_QUOTE]: "⏳ Aguardando orçamento",
@@ -29,7 +38,7 @@ export class TicketManageEmbed {
         },
         {
           name: "🎫 Ticket",
-          value: statusMap[ticket.status as any] ?? ticket.status,
+          value: this.ticketStatusMap[ticket.status as TicketStatus] ?? ticket.status,
           inline: true,
         },
         {

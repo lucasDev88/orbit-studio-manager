@@ -1,7 +1,7 @@
 import { ButtonInteraction } from "discord.js";
 
 import { OrbitClient } from "../../../app/OrbitClient";
-import { Logger } from "../../../database/utils/Logger";
+import { LogCategory, Logger } from "../../../database/utils/Logger";
 
 export class ButtonHandler {
   public static async execute(
@@ -13,7 +13,8 @@ export class ButtonHandler {
     if (!button) {
       Logger.warn(
         `Botão não encontrado: ${interaction.customId}`,
-        "ButtonHandler",
+        LogCategory.ERROR,
+        "Button Handler"
       );
 
       return;
@@ -24,7 +25,8 @@ export class ButtonHandler {
     } catch (error) {
       Logger.error(
         `Erro executando botão ${interaction.customId}`,
-        "ButtonHandler",
+        LogCategory.ERROR,
+        "Button Handler"
       );
 
       console.error(error);

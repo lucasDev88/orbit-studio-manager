@@ -6,7 +6,7 @@ import {
 import { OrbitClient } from "../../app/OrbitClient";
 
 import { Config } from "../../database/config/Config";
-import { Logger } from "../../database/utils/Logger";
+import { LogCategory, Logger } from "../../database/utils/Logger";
 
 
 export class CommandRegistrar {
@@ -43,7 +43,8 @@ export class CommandRegistrar {
 
             Logger.info(
                 "Sincronizando comandos...",
-                "CommandRegistrar"
+                LogCategory.SYSTEM,
+                "Command Register"
             );
 
 
@@ -68,7 +69,8 @@ export class CommandRegistrar {
 
                 Logger.success(
                     "Comandos registrados no servidor.",
-                    "CommandRegistrar"
+                    LogCategory.SYSTEM,
+                    "Command Register"
                 );
 
 
@@ -90,7 +92,8 @@ export class CommandRegistrar {
 
                 Logger.success(
                     "Comandos globais registrados.",
-                    "CommandRegistrar"
+                    LogCategory.SYSTEM,
+                    "Command Register"
                 );
 
             }
@@ -102,7 +105,8 @@ export class CommandRegistrar {
 
             Logger.error(
                 "Falha ao registrar comandos.",
-                "CommandRegistrar"
+                LogCategory.SYSTEM,
+                "Command Register"
             );
 
 
