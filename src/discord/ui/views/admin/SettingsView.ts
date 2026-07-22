@@ -30,6 +30,7 @@ const SECTIONS: { id: string; label: string; emoji: string }[] = [
   { id: "messages", label: "Mensagens", emoji: "💬" },
   { id: "tickets", label: "Tickets", emoji: "🎫" },
   { id: "payments", label: "Pagamentos", emoji: "💳" },
+  { id: "payment_approval", label: "Aprovação", emoji: "📋" },
 ];
 
 const MODAL_PARTS: Record<string, ModalPartDef[]> = {
@@ -284,7 +285,19 @@ export class SettingsView extends BaseView {
         await this.router.navigateTo(
           interaction,
           state.data.fullSessionId,
-          "pix_config",
+          "payment_methods",
+        );
+        return null;
+      }
+
+      if (section === "payment_approval") {
+        state.data.pendingSection = null;
+        state.data.pendingPart = 0;
+        state.data.sectionBuffer = null;
+        await this.router.navigateTo(
+          interaction,
+          state.data.fullSessionId,
+          "payment_approval_config",
         );
         return null;
       }

@@ -44,6 +44,11 @@ export class TicketManageButtons {
         .setLabel("Confirmar Pagamento")
         .setEmoji("✅")
         .setStyle(ButtonStyle.Success),
+      new ButtonBuilder()
+        .setCustomId("payment_submit_approval")
+        .setLabel("Submeter Aprovação")
+        .setEmoji("📋")
+        .setStyle(ButtonStyle.Secondary),
     );
   }
 

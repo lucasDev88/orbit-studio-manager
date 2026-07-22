@@ -37,7 +37,14 @@ export class ProductsListView extends BaseView {
         : services
             .map((s: any) => {
               const price = this.formatPrice(s);
-              return `${s.emoji ?? "📦"} **${s.name}** — ${price} ${s.available ? "✅" : "⏸️"}`;
+              const stock = s.stockQuantity !== null && s.stockQuantity !== undefined
+                ? s.stockQuantity === 0
+                  ? "🔴 ESGOTADO"
+                  : s.stockQuantity <= 5
+                    ? `🟡 ${s.stockQuantity} un.`
+                    : `🟢 ${s.stockQuantity} un.`
+                : "♾️";
+              return `${s.emoji ?? "📦"} **${s.name}** — ${price} ${s.available ? "✅" : "⏸️"} — ${stock}`;
             })
             .join("\n");
 
@@ -83,6 +90,31 @@ export class ProductsListView extends BaseView {
       );
     }
 
+    if (services.length > 0) {
+      rows.push(
+        this.factory.row(
+          this.factory.selectMenu({
+            customId: `orbit:prod_stock_select:${sid}`,
+            placeholder: "Gerenciar estoque de...",
+            options: services.map((s: any) => ({
+              label: s.name,
+              value: s._id.toString(),
+              emoji: s.stockQuantity !== null && s.stockQuantity !== undefined
+                ? s.stockQuantity === 0
+                  ? "🔴"
+                  : s.stockQuantity <= 5
+                    ? "🟡"
+                    : "🟢"
+                : "♾️",
+              description: s.stockQuantity !== null
+                ? `${s.stockQuantity} un.`
+                : "Ilimitado",
+            })),
+          }),
+        ),
+      );
+    }
+
     return { embeds: [embed], components: rows };
   }
 
@@ -115,6 +147,17 @@ export class ProductsListView extends BaseView {
         state.data.fullSessionId,
         "product_form",
         { editingServiceId: serviceId },
+      );
+      return null;
+    }
+
+    if (action === "prod_stock_select") {
+      const serviceId = (interaction as any).values[0];
+      await this.router.navigateTo(
+        interaction,
+        state.data.fullSessionId,
+        "stock_manage",
+        { productId: serviceId },
       );
       return null;
     }

@@ -62,53 +62,101 @@ export class ProductFormView extends BaseView {
             `**Destaque:** ${editingService.featured ? "✅" : "❌"}`,
             `**Disponível:** ${editingService.available ? "✅" : "⏸️"}`,
             `**Perguntas:** ${editingService.questions?.length ?? 0}`,
+            `**Estoque:** ${editingService.stockQuantity !== null && editingService.stockQuantity !== undefined ? `${editingService.stockQuantity} un.` : "Ilimitado"}`,
+            `**SKU:** ${editingService.sku ? `\`${editingService.sku}\`` : "—"}`,
           ].join("\n")
         : "Clique em **Preencher Dados** para cadastrar um novo produto.",
     });
 
     const rows = [];
 
+    // Linha de continuação da Etapa 1 para Etapa 2
+    if (state.data.pendingStep2) {
+      rows.push(
+        this.factory.row(
+          this.factory.button({
+            customId: `orbit:prod_form_continue:${sid}`,
+            label: "Continuar (2/2) — Emoji, Estoque e SKU",
+            emoji: "➡️",
+            style: ButtonStyle.Primary,
+          }),
+          this.factory.button({
+            customId: `orbit:prod_form_cancel:${sid}`,
+            label: "Cancelar",
+            emoji: "❌",
+            style: ButtonStyle.Danger,
+          }),
+        ),
+      );
+      return { embeds: [embed], components: rows };
+    }
+
     // Linha 1: ações principais
-    rows.push(
-      this.factory.row(
-        this.factory.button({
-          customId: `orbit:prod_form_open:${sid}`,
-          label: isEditing ? "Editar Dados" : "Preencher Dados",
-          emoji: "✏️",
-          style: ButtonStyle.Primary,
-        }),
-        ...(isEditing
-          ? [
-              this.factory.button({
-                customId: `orbit:prod_questions:${sid}`,
-                label: "Perguntas",
-                emoji: "❓",
-                style: ButtonStyle.Secondary,
-              }),
-              this.factory.button({
-                customId: `orbit:prod_toggle_avail:${sid}`,
-                label: editingService.available ? "Pausar" : "Ativar",
-                emoji: editingService.available ? "⏸️" : "▶️",
-                style: editingService.available
-                  ? ButtonStyle.Secondary
-                  : ButtonStyle.Success,
-              }),
-              this.factory.button({
-                customId: `orbit:prod_delete:${sid}`,
-                label: "Excluir",
-                emoji: "🗑️",
-                style: ButtonStyle.Danger,
-              }),
-            ]
-          : []),
-        this.factory.button({
-          customId: `orbit:back:${sid}`,
-          label: "Voltar",
-          emoji: "◀️",
-          style: ButtonStyle.Secondary,
-        }),
-      ),
-    );
+    if (isEditing) {
+      rows.push(
+        this.factory.row(
+          this.factory.button({
+            customId: `orbit:prod_form_open:${sid}`,
+            label: "Editar Dados",
+            emoji: "✏️",
+            style: ButtonStyle.Primary,
+          }),
+          this.factory.button({
+            customId: `orbit:prod_questions:${sid}`,
+            label: "Perguntas",
+            emoji: "❓",
+            style: ButtonStyle.Secondary,
+          }),
+          this.factory.button({
+            customId: `orbit:prod_stock:${sid}`,
+            label: "Estoque",
+            emoji: "📦",
+            style: ButtonStyle.Secondary,
+          }),
+        ),
+      );
+      rows.push(
+        this.factory.row(
+          this.factory.button({
+            customId: `orbit:prod_toggle_avail:${sid}`,
+            label: editingService.available ? "Pausar" : "Ativar",
+            emoji: editingService.available ? "⏸️" : "▶️",
+            style: editingService.available
+              ? ButtonStyle.Secondary
+              : ButtonStyle.Success,
+          }),
+          this.factory.button({
+            customId: `orbit:prod_delete:${sid}`,
+            label: "Excluir",
+            emoji: "🗑️",
+            style: ButtonStyle.Danger,
+          }),
+          this.factory.button({
+            customId: `orbit:back:${sid}`,
+            label: "Voltar",
+            emoji: "◀️",
+            style: ButtonStyle.Secondary,
+          }),
+        ),
+      );
+    } else {
+      rows.push(
+        this.factory.row(
+          this.factory.button({
+            customId: `orbit:prod_form_open:${sid}`,
+            label: "Preencher Dados",
+            emoji: "✏️",
+            style: ButtonStyle.Primary,
+          }),
+          this.factory.button({
+            customId: `orbit:back:${sid}`,
+            label: "Voltar",
+            emoji: "◀️",
+            style: ButtonStyle.Secondary,
+          }),
+        ),
+      );
+    }
 
     // Select de categoria (apenas ao criar)
     if (!isEditing && categories?.length > 0) {
@@ -207,9 +255,21 @@ export class ProductFormView extends BaseView {
         state.data.selectedPriceType ??
         editingService?.priceType ??
         PriceType.FIXED;
-      const modal = this.buildModal(state, priceType);
+      const modal = this.buildModalStep1(state, priceType);
       await interaction.showModal(modal);
       return null;
+    }
+
+    if (action === "prod_form_continue") {
+      const modal = this.buildModalStep2(state);
+      await interaction.showModal(modal);
+      return { ...state, data: { ...state.data, pendingStep2: true } };
+    }
+
+    if (action === "prod_form_cancel") {
+      delete state.data.draftStep1;
+      delete state.data.pendingStep2;
+      return { ...state, data: { ...state.data } };
     }
 
     if (action === "prod_toggle_avail" && editingService) {
@@ -239,6 +299,16 @@ export class ProductFormView extends BaseView {
       return null;
     }
 
+    if (action === "prod_stock" && editingService) {
+      await this.router.navigateTo(
+        interaction,
+        state.data.fullSessionId,
+        "stock_manage",
+        { productId: editingService._id.toString() },
+      );
+      return null;
+    }
+
     return null;
   }
 
@@ -246,10 +316,25 @@ export class ProductFormView extends BaseView {
     interaction: ModalSubmitInteraction,
     state: ViewState,
   ): Promise<void> {
+    const parts = interaction.customId.split(":");
+    const action = parts[1];
+
+    if (action === "prod_form_step1") {
+      return this.handleStep1Submit(interaction, state);
+    }
+
+    if (action === "prod_form_step2") {
+      return this.handleStep2Submit(interaction, state);
+    }
+  }
+
+  private async handleStep1Submit(
+    interaction: ModalSubmitInteraction,
+    state: ViewState,
+  ): Promise<void> {
     const name = interaction.fields.getTextInputValue("name");
     const description =
       interaction.fields.getTextInputValue("description") || "";
-    const emoji = interaction.fields.getTextInputValue("emoji") || "📦";
     const priceType =
       (state.data.selectedPriceType as PriceType) ??
       state.data.editingService?.priceType ??
@@ -268,12 +353,63 @@ export class ProductFormView extends BaseView {
       maxPrice = parseFloat(interaction.fields.getTextInputValue("max_price"));
     }
 
-    const { editingService } = state.data;
+    state.data.draftStep1 = {
+      name,
+      description,
+      priceType,
+      fixedPrice,
+      minPrice,
+      maxPrice,
+    };
+    state.data.pendingStep2 = true;
+
+    const render = this.render(state);
+    await interaction.deferUpdate();
+    await interaction.editReply({
+      embeds: render.embeds,
+      components: render.components,
+    });
+  }
+
+  private async handleStep2Submit(
+    interaction: ModalSubmitInteraction,
+    state: ViewState,
+  ): Promise<void> {
+    const emoji = interaction.fields.getTextInputValue("emoji") || "📦";
+    const stockQuantityRaw =
+      interaction.fields.getTextInputValue("stock_quantity");
+    const stockQuantity =
+      stockQuantityRaw && stockQuantityRaw.trim() !== ""
+        ? parseInt(stockQuantityRaw, 10)
+        : null;
+    const sku =
+      interaction.fields.getTextInputValue("sku")?.trim() || null;
+
+    const { draftStep1, editingService } = state.data;
+
+    const name = draftStep1?.name ?? editingService?.name;
+    const description =
+      draftStep1?.description ?? editingService?.description ?? "";
+    const priceType =
+      draftStep1?.priceType ?? editingService?.priceType ?? PriceType.FIXED;
+    const fixedPrice = draftStep1?.fixedPrice;
+    const minPrice = draftStep1?.minPrice;
+    const maxPrice = draftStep1?.maxPrice;
 
     if (editingService) {
       const updated = await this.serviceService.update(
         editingService._id.toString(),
-        { name, description, emoji, priceType, fixedPrice, minPrice, maxPrice },
+        {
+          name,
+          description,
+          emoji,
+          priceType,
+          fixedPrice,
+          minPrice,
+          maxPrice,
+          stockQuantity: stockQuantity ?? undefined,
+          sku: sku ?? undefined,
+        },
       );
       state.data.editingService = updated;
     } else {
@@ -296,11 +432,16 @@ export class ProductFormView extends BaseView {
         fixedPrice,
         minPrice,
         maxPrice,
+        stockQuantity: stockQuantity ?? undefined,
+        sku: sku ?? undefined,
       });
 
       state.data.editingService = created;
       state.data.editingServiceId = created._id.toString();
     }
+
+    delete state.data.draftStep1;
+    delete state.data.pendingStep2;
 
     const render = this.render(state);
     await interaction.deferUpdate();
@@ -310,7 +451,7 @@ export class ProductFormView extends BaseView {
     });
   }
 
-  private buildModal(state: ViewState, priceType: PriceType): any {
+  private buildModalStep1(state: ViewState, priceType: PriceType): any {
     const { editingService } = state.data;
     const sid = state.data.sessionId;
 
@@ -329,16 +470,8 @@ export class ProductFormView extends BaseView {
         placeholder: "Descreva o serviço...",
         required: false,
         maxLength: 300,
-        style: 2, // TextInputStyle.Paragraph
+        style: 2,
         value: editingService?.description ?? "",
-      },
-      {
-        customId: "emoji",
-        label: "Emoji",
-        placeholder: "Ex: 🚀",
-        required: false,
-        maxLength: 10,
-        value: editingService?.emoji ?? "",
       },
     ];
 
@@ -376,9 +509,51 @@ export class ProductFormView extends BaseView {
           : [];
 
     return this.factory.modal({
-      customId: `orbit:prod_form_submit:${sid}`,
-      title: editingService ? "Editar Produto" : "Novo Produto",
+      customId: `orbit:prod_form_step1:${sid}`,
+      title: editingService ? "Editar Produto (1/2)" : "Novo Produto (1/2)",
       fields: [...baseFields, ...priceFields],
+    });
+  }
+
+  private buildModalStep2(state: ViewState): any {
+    const { editingService } = state.data;
+    const sid = state.data.sessionId;
+
+    const fields = [
+      {
+        customId: "emoji",
+        label: "Emoji",
+        placeholder: "Ex: 🚀",
+        required: false,
+        maxLength: 10,
+        value: editingService?.emoji ?? "",
+      },
+      {
+        customId: "stock_quantity",
+        label: "Estoque (vazio = ilimitado)",
+        placeholder: "Ex: 50",
+        required: false,
+        maxLength: 6,
+        value:
+          editingService?.stockQuantity !== null &&
+          editingService?.stockQuantity !== undefined
+            ? editingService.stockQuantity.toString()
+            : "",
+      },
+      {
+        customId: "sku",
+        label: "SKU / Código do produto",
+        placeholder: "Ex: LP-001",
+        required: false,
+        maxLength: 30,
+        value: editingService?.sku ?? "",
+      },
+    ];
+
+    return this.factory.modal({
+      customId: `orbit:prod_form_step2:${sid}`,
+      title: editingService ? "Editar Produto (2/2)" : "Novo Produto (2/2)",
+      fields,
     });
   }
 

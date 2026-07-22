@@ -82,6 +82,8 @@ export interface ITicketConfig {
 }
 
 export interface IMercadoPagoConfig {
+  enabled: boolean;
+  environment: "sandbox" | "production";
   accessToken?: string;
   publicKey?: string;
   webhookSecret?: string;
@@ -101,6 +103,8 @@ export interface IPaymentConfig {
   webhookUrl?: string;
   paymentExpirationMinutes?: number;
   autoConfirm?: boolean;
+  paymentLogChannelId?: string;
+  approvalEnabled?: boolean;
 }
 
 export interface IConfig extends Document {
@@ -234,6 +238,8 @@ const TicketConfigSchema = new Schema<ITicketConfig>(
 
 const MercadoPagoSchema = new Schema<IMercadoPagoConfig>(
   {
+    enabled: { type: Boolean, default: false },
+    environment: { type: String, enum: ["sandbox", "production"], default: "sandbox" },
     accessToken: { type: String, default: null },
     publicKey: { type: String, default: null },
     webhookSecret: { type: String, default: null },
@@ -259,6 +265,8 @@ const PaymentConfigSchema = new Schema<IPaymentConfig>(
     webhookUrl: { type: String, default: null },
     paymentExpirationMinutes: { type: Number, default: 120 },
     autoConfirm: { type: Boolean, default: false },
+    paymentLogChannelId: { type: String, default: null },
+    approvalEnabled: { type: Boolean, default: false },
   },
   { _id: false },
 );

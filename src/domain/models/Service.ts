@@ -11,6 +11,22 @@ export enum QuestionType {
   LONG_TEXT = "LONG_TEXT",
 }
 
+export enum DeliveryType {
+  ROLE = "ROLE",
+  COUPON = "COUPON",
+  KEY = "KEY",
+  LINK = "LINK",
+  TEXT = "TEXT",
+}
+
+export interface IDeliveryConfig {
+  roleId?: string;
+  couponTemplate?: string;
+  redeemKeys?: string[];
+  downloadUrl?: string;
+  customText?: string;
+}
+
 export interface IServiceQuestion {
   text: string;
   placeholder?: string;
@@ -58,6 +74,21 @@ export interface IService extends Document {
 
   /** Disponível para compra agora */
   available: boolean;
+
+  /** Estoque atual — null significa estoque ilimitado */
+  stockQuantity?: number;
+
+  /** SKU/Código do produto */
+  sku?: string;
+
+  /** Entrega automática ao aprovar pagamento */
+  autoDelivery: boolean;
+
+  /** Tipo de entrega */
+  deliveryType?: DeliveryType;
+
+  /** Configuração específica do tipo de entrega */
+  deliveryConfig?: IDeliveryConfig;
 
   createdAt: Date;
   updatedAt: Date;
@@ -117,6 +148,23 @@ const ServiceSchema = new Schema<IService>(
     featured: { type: Boolean, default: false },
     active: { type: Boolean, default: true },
     available: { type: Boolean, default: true },
+    stockQuantity: { type: Number, default: null },
+    sku: { type: String, default: null },
+    autoDelivery: { type: Boolean, default: false },
+    deliveryType: { type: String, enum: Object.values(DeliveryType), default: null },
+    deliveryConfig: {
+      type: new Schema<IDeliveryConfig>(
+        {
+          roleId: { type: String, default: null },
+          couponTemplate: { type: String, default: null },
+          redeemKeys: { type: [String], default: [] },
+          downloadUrl: { type: String, default: null },
+          customText: { type: String, default: null },
+        },
+        { _id: false },
+      ),
+      default: null,
+    },
     maxRevisions: { type: Number, default: 2 },
     revisionDeadlineDays: { type: Number, default: null },
   },

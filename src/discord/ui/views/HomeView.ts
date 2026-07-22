@@ -15,6 +15,7 @@ const NAV_ITEMS: { id: string; label: string; emoji: string }[] = [
   { id: "coupons", label: "Cupons", emoji: "🎟️" },
   { id: "statistics", label: "Estatísticas", emoji: "📊" },
   { id: "logs", label: "Logs", emoji: "📋" },
+  { id: "utilities", label: "Utilitários", emoji: "🔧" },
 ];
 
 export class HomeView extends BaseView {
@@ -84,6 +85,7 @@ export class HomeView extends BaseView {
       statistics: "statistics",
       logs: "logs",
       settings: "settings",
+      utilities: "utilities",
     };
 
     if (implemented[target]) {

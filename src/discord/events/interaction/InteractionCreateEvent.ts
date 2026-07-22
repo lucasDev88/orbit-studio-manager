@@ -39,6 +39,12 @@ import { TicketRevisionSubmitInteraction } from "../../interactions/modals/Ticke
 import { TicketRequestPaymentInteraction } from "../../interactions/buttons/TicketRequestPaymentInteraction";
 import { TicketConfirmPaymentInteraction } from "../../interactions/buttons/TicketConfirmPaymentInteraction";
 
+import { PaymentApprovalApproveInteraction } from "../../interactions/buttons/PaymentApprovalApproveInteraction";
+import { PaymentApprovalRejectInteraction, PaymentApprovalRejectSubmitInteraction } from "../../interactions/buttons/PaymentApprovalRejectInteraction";
+import { PaymentApprovalRevisionInteraction, PaymentApprovalRevisionSubmitInteraction } from "../../interactions/buttons/PaymentApprovalRevisionInteraction";
+import { PaymentApprovalConfirmReceiptInteraction } from "../../interactions/buttons/PaymentApprovalConfirmReceiptInteraction";
+import { PaymentApprovalSubmitInteraction, PaymentApprovalSubmitModalInteraction } from "../../interactions/buttons/PaymentApprovalSubmitInteraction";
+
 export class InteractionCreateEvent extends BaseEvent<Events.InteractionCreate> {
   public once: boolean = false;
   public readonly name = Events.InteractionCreate;
@@ -124,6 +130,31 @@ export class InteractionCreateEvent extends BaseEvent<Events.InteractionCreate> 
         await new TicketApproveDeliveryInteraction().execute(interaction);
         return;
       }
+
+      if (interaction.customId === "payment_submit_approval") {
+        await new PaymentApprovalSubmitInteraction().execute(interaction);
+        return;
+      }
+
+      if (interaction.customId === "payment_confirm_receipt") {
+        await new PaymentApprovalConfirmReceiptInteraction().execute(interaction);
+        return;
+      }
+
+      if (interaction.customId.startsWith("payment_approve:")) {
+        await new PaymentApprovalApproveInteraction().execute(interaction);
+        return;
+      }
+
+      if (interaction.customId.startsWith("payment_reject:")) {
+        await new PaymentApprovalRejectInteraction().execute(interaction);
+        return;
+      }
+
+      if (interaction.customId.startsWith("payment_revision:")) {
+        await new PaymentApprovalRevisionInteraction().execute(interaction);
+        return;
+      }
       
       const handler = this.handler.get(interaction.customId);
       if (handler) await handler.execute(interaction);
@@ -193,7 +224,11 @@ export class InteractionCreateEvent extends BaseEvent<Events.InteractionCreate> 
           try {
             await view.handleModalSubmit(interaction, state);
           } catch (error) {
-            await InteractionHelper.handleError(interaction, error, "SettingsView Modal");
+            await InteractionHelper.handleError(
+              interaction,
+              error,
+              `${view.name ?? "Unknown"} Modal`,
+            );
           }
         }
         return;
@@ -225,6 +260,21 @@ export class InteractionCreateEvent extends BaseEvent<Events.InteractionCreate> 
 
       if (interaction.customId.startsWith("ticket_revision_submit:")) {
         await new TicketRevisionSubmitInteraction().execute(interaction);
+        return;
+      }
+
+      if (interaction.customId.startsWith("payment_submit_approval_modal:")) {
+        await new PaymentApprovalSubmitModalInteraction().execute(interaction);
+        return;
+      }
+
+      if (interaction.customId.startsWith("payment_reject_submit:")) {
+        await new PaymentApprovalRejectSubmitInteraction().execute(interaction);
+        return;
+      }
+
+      if (interaction.customId.startsWith("payment_revision_submit:")) {
+        await new PaymentApprovalRevisionSubmitInteraction().execute(interaction);
         return;
       }
 

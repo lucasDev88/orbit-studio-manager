@@ -30,6 +30,7 @@ import { CategoryFormView } from "../discord/ui/views/catalog/CategoryFormView";
 import { ProductsListView } from "../discord/ui/views/catalog/ProductsListView";
 import { ProductFormView } from "../discord/ui/views/catalog/ProductFormView";
 import { QuestionsEditorView } from "../discord/ui/views/catalog/QuestionsEditorView";
+import { StockManageView } from "../discord/ui/views/catalog/StockManageView";
 
 import { PanelRepository } from "../domain/repositories/PanelRepository";
 import { PanelService } from "../domain/services/PanelService";
@@ -57,8 +58,13 @@ import { OrderDetailView } from "../discord/ui/views/orders/OrderDetailView";
 import { ConfigRepository } from "../domain/repositories/ConfigRepository";
 import { ConfigService } from "../domain/services/ConfigService";
 import { PaymentRepository } from "../domain/repositories/PaymentRepository";
+import { PaymentRequestRepository } from "../domain/repositories/PaymentRequestRepository";
 import { PaymentService } from "../domain/services/PaymentService";
 import { PixConfigView } from "../discord/ui/views/config/PixConfigView";
+import { PaymentMethodsView } from "../discord/ui/views/config/PaymentMethodsView";
+import { PaymentApprovalConfigView } from "../discord/ui/views/config/PaymentApprovalConfigView";
+import { MercadoPagoConfigView } from "../discord/ui/views/config/MercadoPagoConfigView";
+import { MercadoPagoService } from "../domain/services/mercadopago/MercadoPagoService";
 import { DeliveryRepository } from "../domain/repositories/DeliveryRepository";
 import { RevisionRepository } from "../domain/repositories/RevisionRepository";
 import { DeliveryService } from "../domain/services/DeliveryService";
@@ -79,6 +85,19 @@ import { ClientProfileView } from "../discord/ui/views/admin/ClientProfileView";
 import { SettingsView } from "../discord/ui/views/admin/SettingsView";
 
 import { OrbitInteraction } from "./structures/OrbitInteraction";
+
+import { UtilitiesHomeView } from "../discord/ui/views/utilities/UtilitiesHomeView";
+import { MemberManagementView } from "../discord/ui/views/utilities/MemberManagementView";
+import { AnnouncementView } from "../discord/ui/views/utilities/AnnouncementView";
+import { MessageUtilityView } from "../discord/ui/views/utilities/MessageUtilityView";
+import { ModerationView } from "../discord/ui/views/utilities/ModerationView";
+import { RoleManagementView } from "../discord/ui/views/utilities/RoleManagementView";
+import { ServerInfoView } from "../discord/ui/views/utilities/ServerInfoView";
+import { MemberService } from "../domain/services/utilities/MemberService";
+import { ModerationService } from "../domain/services/utilities/ModerationService";
+import { AnnouncementService } from "../domain/services/utilities/AnnouncementService";
+import { MessageService } from "../domain/services/utilities/MessageService";
+import { UtilityService } from "../domain/services/utilities/UtilityService";
 
 const factory = new ComponentFactory();
 const stateManager = new StateManager();
@@ -108,6 +127,7 @@ const statisticsService = new StatisticsService();
 
 const configRepository = new ConfigRepository();
 const configService = new ConfigService(configRepository);
+const mercadopagoService = new MercadoPagoService(configService);
 const paymentRepository = new PaymentRepository();
 const paymentService = new PaymentService(paymentRepository, orderService, configService);
 
@@ -143,10 +163,14 @@ export class OrbitClient extends Client {
       viewManager.register(new ProductsListView(factory, router, serviceService, categoryService));
       viewManager.register(new ProductFormView(factory, router, serviceService, categoryService, stateManager));
       viewManager.register(new QuestionsEditorView(factory, router, serviceService));
+      viewManager.register(new StockManageView(factory, router, serviceService));
       viewManager.register(new PanelsListView(factory, router, panelService));
       viewManager.register(new PanelFormView(factory, router, panelService, serviceService, categoryService, stateManager, this));
       viewManager.register(new PanelEmbedEditorView(factory, router, panelService, stateManager));
       viewManager.register(new PixConfigView(factory, router, configService, stateManager));
+      viewManager.register(new PaymentMethodsView(factory, router));
+      viewManager.register(new PaymentApprovalConfigView(factory, router, configService));
+      viewManager.register(new MercadoPagoConfigView(factory, router, mercadopagoService, stateManager));
       viewManager.register(new OrdersListView(factory, router, orderService));
       viewManager.register(new OrderDetailView(factory, router, orderService));
       viewManager.register(new CouponsListView(factory, router, couponService));
@@ -155,6 +179,20 @@ export class OrbitClient extends Client {
       viewManager.register(new StatisticsView(factory, router, statisticsService));
       viewManager.register(new ClientProfileView(factory, router, customerService, orderService));
       viewManager.register(new SettingsView(factory, router, configService));
+
+      const memberService = new MemberService();
+      const moderationService = new ModerationService();
+      const announcementService = new AnnouncementService();
+      const messageService = new MessageService();
+      const utilityService = new UtilityService();
+
+      viewManager.register(new UtilitiesHomeView(factory, router));
+      viewManager.register(new MemberManagementView(factory, router, memberService));
+      viewManager.register(new AnnouncementView(factory, router, announcementService, this));
+      viewManager.register(new MessageUtilityView(factory, router, messageService, this));
+      viewManager.register(new ModerationView(factory, router, moderationService));
+      viewManager.register(new RoleManagementView(factory, router));
+      viewManager.register(new ServerInfoView(factory, router, utilityService));
 
       Container.register(ConfigService, configService);
       Container.register(PaymentService, paymentService);
@@ -176,6 +214,13 @@ export class OrbitClient extends Client {
       Container.register(CouponService, couponService);
       Container.register(LogService, logService);
       Container.register(StatisticsService, statisticsService);
+      Container.register(MemberService, memberService);
+      Container.register(ModerationService, moderationService);
+      Container.register(AnnouncementService, announcementService);
+      Container.register(MessageService, messageService);
+      Container.register(UtilityService, utilityService);
+      Container.register(MercadoPagoService, mercadopagoService);
+      Container.register(PaymentRequestRepository, new PaymentRequestRepository());
       
       Logger.info(
         "Conectando ao banco de dados...",

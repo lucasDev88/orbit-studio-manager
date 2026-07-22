@@ -1,5 +1,7 @@
 import { IService, Service } from "../models/Service";
 import { PriceType } from "../models/Service";
+import { StockHistory, IStockHistory, StockAction } from "../models/StockHistory";
+import { Types } from "mongoose";
 
 export class ServiceRepository {
   public async create(data: Partial<IService>): Promise<IService> {
@@ -52,5 +54,84 @@ export class ServiceRepository {
 
   public async reorder(id: string, order: number): Promise<IService | null> {
     return await Service.findByIdAndUpdate(id, { order }, { new: true });
+  }
+
+  public async updateStock(
+    id: string,
+    stockQuantity: number | null,
+  ): Promise<IService | null> {
+    return await Service.findByIdAndUpdate(id, { stockQuantity }, { new: true });
+  }
+
+  public async getLowStockProducts(threshold: number = 5): Promise<IService[]> {
+    return await Service.find({
+      stockQuantity: { $ne: null, $lte: threshold },
+      active: true,
+    }).sort({ stockQuantity: 1 });
+  }
+
+  public async getOutOfStockProducts(): Promise<IService[]> {
+    return await Service.find({
+      stockQuantity: 0,
+      active: true,
+    });
+  }
+
+  public async getStockStats(): Promise<{
+    totalProducts: number;
+    totalStockValue: number;
+    lowStockCount: number;
+    outOfStockCount: number;
+  }> {
+    const all = await Service.find({ active: true });
+    let totalStockValue = 0;
+    let lowStockCount = 0;
+    let outOfStockCount = 0;
+
+    for (const p of all) {
+      if (p.stockQuantity !== null && p.stockQuantity !== undefined) {
+        if (p.stockQuantity <= 0) {
+          outOfStockCount++;
+        } else if (p.stockQuantity <= 5) {
+          lowStockCount++;
+        }
+        if (p.fixedPrice && p.stockQuantity > 0) {
+          totalStockValue += p.fixedPrice * p.stockQuantity;
+        }
+      }
+    }
+
+    return {
+      totalProducts: all.length,
+      totalStockValue,
+      lowStockCount,
+      outOfStockCount,
+    };
+  }
+
+  // ── Stock History ──
+
+  public async addStockEntry(entry: {
+    productId: string;
+    action: StockAction;
+    quantityChanged: number;
+    previousQuantity: number | null;
+    newQuantity: number | null;
+    reason: string;
+    changedBy: string;
+  }): Promise<IStockHistory> {
+    return await StockHistory.create({
+      ...entry,
+      productId: new Types.ObjectId(entry.productId),
+    });
+  }
+
+  public async getStockHistory(
+    productId: string,
+    limit: number = 20,
+  ): Promise<IStockHistory[]> {
+    return await StockHistory.find({ productId })
+      .sort({ createdAt: -1 })
+      .limit(limit);
   }
 }
